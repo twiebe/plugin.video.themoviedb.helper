@@ -10,6 +10,7 @@ class DirectCallAutoInfoDialog:
     def __init__(self, itempath, threaded=True):
         self.itempath = itempath or ''
         self.threaded = threaded
+        self.shown = False
 
     @cached_property
     def base(self):
@@ -31,7 +32,7 @@ class DirectCallAutoInfoDialog:
         from jurialmunkey.parser import parse_paramstring, reconfigure_legacy_params
         return reconfigure_legacy_params(**parse_paramstring(self.paramstring))
 
-    @property
+    @cached_property
     def listitem(self):
         return self.get_listitem()
 
@@ -70,7 +71,7 @@ class DirectCallAutoInfoDialog:
         listitem = self.listitem
         if not listitem:
             return
-        Dialog().info(listitem)
+        self.shown = Dialog().info(listitem)
 
     def open(self):
         if self.threaded:

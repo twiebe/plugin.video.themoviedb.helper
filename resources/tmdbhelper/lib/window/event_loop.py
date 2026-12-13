@@ -132,15 +132,39 @@ class EventLoop():
 
         # Open the info dialog
         kodi_log(f'Window Manager [EVENTS] _on_change_direct direct.open() [ ]', 2)
-        direct.open()
+        thread = direct.open()
         kodi_log(f'Window Manager [EVENTS] _on_change_direct direct.open() [X]', 2)
 
-        if not window.wait_until_active(ID_VIDEOINFO, self.window_id, poll=0.5):
+        if not self._wait_for_direct_info(direct, thread):
             kodi_log(f'Window Manager [EVENTS] _on_change_direct direct.open() TIMEOUT!', 2)
             return False
 
         kodi_log(f'Window Manager [EVENTS] _on_change_direct direct.open() DONE!', 2)
         return True
+
+    def _wait_for_direct_info(self, direct, thread, poll=0.1, timeout=30):
+        """Wait for the info dialog opened by direct.open() to show.
+
+        Dialog().info() only returns once the dialog has closed again, so while the thread that
+        opens it runs the dialog is still coming up or open. If the thread ends before a poll saw
+        the dialog, it was either closed at once (Back pressed the moment it appeared), which the
+        event loop then takes as a Back, or Kodi never took the item (no listitem or no info tag),
+        which ends the chain as before. Kodi can still decline an item it took without showing
+        anything; that now counts as a Back too instead of ending the chain after the timeout.
+        """
+        if thread is None:
+            return window.wait_until_active(ID_VIDEOINFO, self.window_id, poll=0.5)
+        while not self.xbmc_monitor.abortRequested() and timeout > 0:
+            if window.is_visible(ID_VIDEOINFO):
+                return True
+            if not thread.is_alive():
+                kodi_log(f'Window Manager [EVENTS] _wait_for_direct_info thread ended shown:{direct.shown}', 2)
+                return direct.shown
+            if self.window_id and not window.is_visible(self.window_id):
+                return False
+            self.xbmc_monitor.waitForAbort(poll)
+            timeout -= poll
+        return False
 
     @cached_property
     def on_change_method(self):
