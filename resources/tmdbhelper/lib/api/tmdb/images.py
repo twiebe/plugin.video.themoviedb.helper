@@ -24,6 +24,14 @@ class TMDbImagePath:
             return IMAGEPATH_QUALITY_POSTER[self.artwork_quality]
         return IMAGEPATH_SMALLPOSTER
 
+    def get_small_gui_state(self):
+        """Whether the auto image sizes pick small images for the GUI height Kodi renders at."""
+        from tmdbhelper.lib.addon.consts import IMAGEPATH_SMALLPOSTER_MAXHEIGHT, IMAGEPATH_SMALLPROFILE_MAXHEIGHT
+        return {
+            'poster': self.screen_height <= IMAGEPATH_SMALLPOSTER_MAXHEIGHT,
+            'profile': self.screen_height <= IMAGEPATH_SMALLPROFILE_MAXHEIGHT,
+        }
+
     def get_artwork_quality_poster(self):
         from tmdbhelper.lib.addon.consts import IMAGEPATH_QUALITY_POSTER, IMAGEPATH_QUALITY_POSTER_AUTO
         quality = self.get_artwork_quality('poster')
